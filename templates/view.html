@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+  <h2>{{ item.name }} — {{ item.score }}/100 <span class="badge {{ badge }}">{{ item.grade }}</span></h2>
+  <p class="help">Saved {{ item.created }} &middot; {{ item.word_count }} words &middot; experience: {{ item.experience_years if item.experience_years is not none else 'not stated' }} years &middot; education: {{ item.education|join(', ') or 'not found' }}</p>
+  {% for cat, skills in item.skills.items() %}
+  <p><strong>{{ cat }}:</strong> {% for s in skills %}<span class="badge indigo">{{ s }}</span> {% endfor %}</p>
+  {% endfor %}
+  <h3>Sections found</h3>
+  <p>{% for name, present in item.sections.items() %}<span class="badge {{ 'green' if present else 'red' }}">{{ name }}: {{ 'yes' if present else 'missing' }}</span> {% endfor %}</p>
+  <p><strong>Action verbs:</strong> {{ item.action_verbs|join(', ') or 'none found' }} &middot; <strong>Quantified achievements:</strong> {{ item.quantified }}</p>
+  <h3>Areas for improvement</h3>
+  <ul>
+    {% for s in item.suggestions %}<li>{{ s }}</li>{% endfor %}
+  </ul>
+  <div class="btn-row" style="margin-top: 12px;">
+    <a class="btn secondary" href="{{ url_for('index') }}">Back to analyses</a>
+    <form class="inline" method="post" action="{{ url_for('delete', analysis_id=item.id) }}">
+      <button class="btn danger" type="submit" data-confirm="Delete analysis '{{ item.name }}'?">Delete</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

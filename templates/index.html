@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="stats">
+  <div class="stat"><div class="label">Analyses saved</div><div class="value">{{ stats.analyses }}</div></div>
+  <div class="stat"><div class="label">Average score</div><div class="value">{{ stats.avg_score }}</div></div>
+  <div class="stat"><div class="label">Skills found</div><div class="value">{{ stats.total_skills }}</div></div>
+</div>
+
+<div class="card">
+  <h2>Analyze a resume</h2>
+  <p class="help">Paste the resume text or upload a plain-text (.txt) file. Skills are matched against a built-in taxonomy, experience and education are detected, and you get a score plus concrete improvements.</p>
+  <form method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+    <div class="form-row">
+      <div class="field">
+        <label for="text">Resume text</label>
+        <textarea id="text" name="text" rows="9" placeholder="Paste the full resume text here...">{{ text }}</textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="file">Or upload a .txt file</label>
+        <input type="file" id="file" name="file" accept=".txt">
+      </div>
+    </div>
+    <button class="btn" type="submit">Analyze resume</button>
+  </form>
+</div>
+
+{% if result %}
+<div class="card">
+  <h2>Result — {{ result.score }}/100 <span class="badge {{ 'green' if result.score >= 80 else 'indigo' if result.score >= 60 else 'amber' if result.score >= 40 else 'red' }}">{{ result.grade }}</span></h2>
+  <p><strong>{{ result.skill_count }} skills found</strong> &middot; {{ result.word_count }} words &middot; experience: {{ result.experience_years if result.experience_years is not none else 'not stated' }} years &middot; education: {{ result.education|join(', ') or 'not found' }}</p>
+  {% for cat, skills in result.skills.items() %}
+  <p><strong>{{ cat }}:</strong> {% for s in skills %}<span class="badge indigo">{{ s }}</span> {% endfor %}</p>
+  {% endfor %}
+  {% if not result.skills %}<p class="empty">No recognized skills found. Try adding concrete technologies (Python, React, SQL...).</p>{% endif %}
+  <h3>Sections found</h3>
+  <p>{% for name, present in result.sections.items() %}<span class="badge {{ 'green' if present else 'red' }}">{{ name }}: {{ 'yes' if present else 'missing' }}</span> {% endfor %}</p>
+  <p><strong>Action verbs:</strong> {{ result.action_verbs|join(', ') or 'none found' }} &middot; <strong>Quantified achievements:</strong> {{ result.quantified }}</p>
+  <h3>Areas for improvement</h3>
+  <ul>
+    {% for s in result.suggestions %}<li>{{ s }}</li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('save') }}" style="margin-top: 12px;">
+    <input type="hidden" name="text" value="{{ text }}">
+    <div class="form-row">
+      <div class="field">
+        <label for="name">Name to save under</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Arslan — Software Engineer" required>
+      </div>
+    </div>
+    <button class="btn secondary" type="submit">Save this analysis</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Saved analyses</h2>
+  {% if items %}
+  <table>
+    <thead><tr><th>Name</th><th>Score</th><th>Grade</th><th>Skills</th><th>Created</th><th>Actions</th></tr></thead>
+    <tbody>
+      {% for a in items %}
+      <tr>
+        <td><strong>{{ a.name }}</strong></td>
+        <td class="num">{{ a.score }}/100</td>
+        <td><span class="badge {{ 'green' if a.score >= 80 else 'indigo' if a.score >= 60 else 'amber' if a.score >= 40 else 'red' }}">{{ a.grade }}</span></td>
+        <td class="num">{{ a.skill_count }}</td>
+        <td>{{ a.created }}</td>
+        <td>
+          <div class="btn-row">
+            <a class="btn small" href="{{ url_for('view', analysis_id=a.id) }}">View</a>
+            <form class="inline" method="post" action="{{ url_for('delete', analysis_id=a.id) }}">
+              <button class="btn small danger" type="submit" data-confirm="Delete analysis '{{ a.name }}'?">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">No analyses saved yet. Analyze a resume above and save it.</p>
+  {% endif %}
+</div>
+{% endblock %}
